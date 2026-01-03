@@ -22,7 +22,7 @@ To allow ptrk access your shell, this bash scripts should be included to your st
 # Add this to your shell init file i.e .bashrc, .zshrc
 ptrk() {
     [ -f "$HOME/.ptrk/stdlib.sh" ] && source "$HOME/.ptrk/stdlib.sh";
-    output="$(command go run main.go "$@")";
+    output="$(command ptrk "$@")";
     case "$output" in
         __EVAL__*) eval "${output#__EVAL__}";;
         *) printf "%s" "$output";;
