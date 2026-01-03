@@ -159,7 +159,7 @@ func Load() (*Store, error) {
 		return nil, err
 	}
 
-	storeDir := filepath.Join(home, ".local", "share", "ptrack")
+	storeDir := filepath.Join(home, ".local", "share", "ptrk")
 	if err := os.MkdirAll(storeDir, 0755); err != nil {
 		return nil, err
 	}

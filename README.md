@@ -1,12 +1,16 @@
 # ptrk
 A CLI project tracker for managing project across directories. Designed for my terminal workflow.
 
+## Requirements
+- [golang](https://go.dev/doc/install)
+- [make](https://www.gnu.org/software/make/)
+
 
 ## Installation
 ```sh
 git clone https://github.com/Ayobami0/ptrk
 cd ptrk
-go build
+make install
 ```
 
 > [!IMPORTANT]
@@ -17,7 +21,7 @@ To allow ptrk access your shell, this bash scripts should be included to your st
 ```sh
 # Add this to your shell init file i.e .bashrc, .zshrc
 ptrk() {
-    [ -f "$HOME/.ptrack/stdlib.sh" ] && source "$HOME/.ptrack/stdlib.sh";
+    [ -f "$HOME/.ptrk/stdlib.sh" ] && source "$HOME/.ptrk/stdlib.sh";
     output="$(command go run main.go "$@")";
     case "$output" in
         __EVAL__*) eval "${output#__EVAL__}";;
@@ -28,10 +32,10 @@ ptrk() {
 ```
 
 ## Configuration
-`ptrk` uses toml file format and the default file location is in the `$HOME/.ptrack` directory as config.toml
+`ptrk` uses toml file format and the default file location is in the `$HOME/.ptrk` directory as config.toml
 Alternative configuration can be specified with the `-c` flag. See [example.toml](example.toml) for examples
 > [!IMPORTANT]
-> Also included in the `$HOME/.ptrack` is the `stdlib.sh` file. This is important for the
+> Also included in the `$HOME/.ptrk` is the `stdlib.sh` file. This is important for the
 > proper operation of the program. DO NOT REMOVE OR DELETE IT (unless you know what you are doing).
 
 ## Usage

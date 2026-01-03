@@ -32,7 +32,7 @@ func init() {
 	cobra.OnInitialize(initStore)
 	cobra.OnFinalize(func() { store.Save() })
 
-	rootCmd.PersistentFlags().StringVarP(&cfgFile, "config", "c", "", "config file (default is $HOME/.prack.toml)")
+	rootCmd.PersistentFlags().StringVarP(&cfgFile, "config", "c", "", "config file (default is $HOME/.ptrk/config.toml)")
 }
 
 func initConfig() {
@@ -42,9 +42,11 @@ func initConfig() {
 		home, err := os.UserHomeDir()
 		cobra.CheckErr(err)
 
-		viper.AddConfigPath(home)
+		config := home + "/.ptrk"
+
+		viper.AddConfigPath(config)
 		viper.SetConfigType("toml")
-		viper.SetConfigName(".ptrack")
+		viper.SetConfigName("config")
 	}
 
 	viper.AutomaticEnv()
