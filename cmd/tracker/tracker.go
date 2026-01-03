@@ -21,12 +21,15 @@ type Tracker struct {
 }
 
 func New(s *store.Store) (*Tracker, error) {
-	logOut, err := os.OpenFile("tracker.log", os.O_CREATE|os.O_APPEND|os.O_RDWR, 0644)
-	if err != nil {
-		return nil, err
-	}
+	var l *log.Logger
 
-	l := log.New(logOut, "[TRACKER] ", log.Flags())
+	if os.Getenv("Env") == "DEBUG" {
+		logOut, err := os.OpenFile("tracker.log", os.O_CREATE|os.O_APPEND|os.O_RDWR, 0644)
+		if err != nil {
+			return nil, err
+		}
+		l = log.New(logOut, "[TRACKER] ", log.Flags())
+	}
 
 	w, err := fsnotify.NewWatcher()
 	if err != nil {
@@ -56,14 +59,22 @@ func (t *Tracker) Close() {
 	t.w.Close()
 }
 
+func (t *Tracker) log(v ...any) {
+	if t.l != nil {
+		return
+	}
+
+	t.l.Println(v...)
+}
+
 func (t *Tracker) updateProject(fName string) error {
 	t.wr.Lock()
 	defer t.wr.Unlock()
 
-	t.l.Println(fName)
+	t.log(fName)
 	s, err := store.Load()
 	if err != nil {
-		t.l.Println(err)
+		t.log(err)
 		return err
 	}
 	defer s.Close()
@@ -74,7 +85,7 @@ func (t *Tracker) updateProject(fName string) error {
 	pId := s.FindProjectIdByName(pName)
 	if pId >= 0 {
 		s.UpdateProject(pId, fName)
-		t.l.Println(pId)
+		t.log(pId)
 		err := s.Save()
 		if err != nil {
 			t.l.Println(err)
@@ -89,10 +100,10 @@ func (t *Tracker) trackNewProjects() error {
 	defer t.wr.Unlock()
 
 	tstamp := time.Now()
-	t.l.Println("CHANGED STORE FILE: ", tstamp)
+	t.log("CHANGED STORE FILE: ", tstamp)
 	s, err := store.Load()
 	if err != nil {
-		t.l.Println(err)
+		t.log(err)
 		return err
 	}
 	defer s.Close()
@@ -107,7 +118,7 @@ func (t *Tracker) trackNewProjects() error {
 		if !slices.ContainsFunc(s.Projects, containsFunc) {
 			err := t.w.Remove(v)
 			if err != nil {
-				t.l.Println(err)
+				t.log(err)
 				continue
 			}
 		}
@@ -116,7 +127,7 @@ func (t *Tracker) trackNewProjects() error {
 	for _, v := range s.Projects {
 		err := t.w.Add(v.Dir)
 		if err != nil {
-			t.l.Println(err)
+			t.log(err)
 		}
 	}
 	return nil
