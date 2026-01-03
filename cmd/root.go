@@ -11,6 +11,7 @@ import (
 var (
 	cfgFile string
 	store   *str.Store
+	isDebug bool
 
 	rootCmd = &cobra.Command{
 		Use:   "ptrk",
@@ -33,6 +34,7 @@ func init() {
 	cobra.OnFinalize(func() { store.Save() })
 
 	rootCmd.PersistentFlags().StringVarP(&cfgFile, "config", "c", "", "config file (default is $HOME/.ptrk/config.toml)")
+	rootCmd.PersistentFlags().BoolVarP(&isDebug, "debug", "d", false, "whether to log debug messages to logfile")
 }
 
 func initConfig() {

@@ -18,7 +18,7 @@ The daemon automatically updates the metadata used by ptrk commands, such as 'op
 For convenience, you can start it in the background using 'ptrk daemon &' or configure your shell to start it automatically on login.
 `,
 	Run: func(cmd *cobra.Command, args []string) {
-		t, err := tracker.New(store)
+		t, err := tracker.New(store, isDebug)
 		if err != nil {
 			rootCmd.PrintErrln(err)
 			return

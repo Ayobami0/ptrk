@@ -1,6 +1,7 @@
 package tracker
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -20,16 +21,20 @@ type Tracker struct {
 	wr        sync.RWMutex
 }
 
-func New(s *store.Store) (*Tracker, error) {
+func New(s *store.Store, debug bool) (*Tracker, error) {
 	var l *log.Logger
 
-	if os.Getenv("Env") == "DEBUG" {
+	l = nil
+
+	if debug {
 		logOut, err := os.OpenFile("tracker.log", os.O_CREATE|os.O_APPEND|os.O_RDWR, 0644)
 		if err != nil {
 			return nil, err
 		}
 		l = log.New(logOut, "[TRACKER] ", log.Flags())
 	}
+
+	fmt.Println(os.Getenv("Env"))
 
 	w, err := fsnotify.NewWatcher()
 	if err != nil {
