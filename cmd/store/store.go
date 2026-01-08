@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/spf13/viper"
@@ -29,7 +30,7 @@ type ShellArgs []string
 
 func (s *Store) FindProjectIdByName(name string) int {
 	for i, v := range s.Projects {
-		if v.Dir == name {
+		if strings.Contains(v.Dir, name) {
 			return i
 		}
 	}
@@ -70,7 +71,6 @@ func (s *Store) OpenLast() (ShellArgs, error) {
 
 func open(s *Store, p *Project, id int) ShellArgs {
 	editor := viper.GetString("editor")
-
 
 	s.LastActive = &Project{
 		LastEditedFile: p.LastEditedFile,

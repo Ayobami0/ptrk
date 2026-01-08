@@ -1,7 +1,7 @@
 package tracker
 
 import (
-	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -12,11 +12,13 @@ import (
 
 	"github.com/Ayobami0/ptrk/cmd/store"
 	"github.com/fsnotify/fsnotify"
+	"github.com/spf13/viper"
 )
 
 type Tracker struct {
 	w         *fsnotify.Watcher
 	sFilePath string
+	lFilePath string
 	l         *log.Logger
 	wr        sync.RWMutex
 }
@@ -34,8 +36,6 @@ func New(s *store.Store, debug bool) (*Tracker, error) {
 		l = log.New(logOut, "[TRACKER] ", log.Flags())
 	}
 
-	fmt.Println(os.Getenv("Env"))
-
 	w, err := fsnotify.NewWatcher()
 	if err != nil {
 		return nil, err
@@ -43,7 +43,7 @@ func New(s *store.Store, debug bool) (*Tracker, error) {
 
 	w.Add(s.StoreFilePath)
 
-	return &Tracker{w: w, sFilePath: s.StoreFilePath, l: l}, nil
+	return &Tracker{w: w, sFilePath: s.StoreFilePath, l: l, lFilePath: "tracker.log"}, nil
 }
 
 func (t *Tracker) Start() {
@@ -53,6 +53,8 @@ func (t *Tracker) Start() {
 		case fsnotify.Write:
 			if e.Name == t.sFilePath {
 				t.trackNewProjects()
+			} else if strings.Contains(e.Name, t.lFilePath) {
+				// PASS. Do not track log file during debug
 			} else {
 				t.updateProject(e.Name)
 			}
@@ -65,7 +67,7 @@ func (t *Tracker) Close() {
 }
 
 func (t *Tracker) log(v ...any) {
-	if t.l != nil {
+	if t.l == nil {
 		return
 	}
 
@@ -76,7 +78,6 @@ func (t *Tracker) updateProject(fName string) error {
 	t.wr.Lock()
 	defer t.wr.Unlock()
 
-	t.log(fName)
 	s, err := store.Load()
 	if err != nil {
 		t.log(err)
@@ -86,8 +87,9 @@ func (t *Tracker) updateProject(fName string) error {
 
 	surfix := filepath.Base(fName)
 
-	pName := strings.TrimSuffix(fName, surfix)
+	pName := strings.TrimSuffix(fName, "/"+surfix)
 	pId := s.FindProjectIdByName(pName)
+
 	if pId >= 0 {
 		s.UpdateProject(pId, fName)
 		t.log(pId)
@@ -116,8 +118,12 @@ func (t *Tracker) trackNewProjects() error {
 	watchList := t.w.WatchList()
 
 	for _, v := range watchList {
+		if v == t.sFilePath || v == t.lFilePath {
+			continue
+		}
+
 		containsFunc := func(p store.Project) bool {
-			return p.Dir == v && v != t.sFilePath
+			return strings.HasPrefix(v, p.Dir)
 		}
 
 		if !slices.ContainsFunc(s.Projects, containsFunc) {
@@ -129,11 +135,43 @@ func (t *Tracker) trackNewProjects() error {
 		}
 	}
 
+	ignoreList := viper.GetStringSlice("ignore")
+	ignoreList = append(ignoreList, ".git")
+
 	for _, v := range s.Projects {
-		err := t.w.Add(v.Dir)
+		t.walkRecussively(v.Dir, ignoreList)
+	}
+
+	t.log(t.w.WatchList())
+
+	return nil
+}
+
+func (t *Tracker) walkRecussively(root string, ignoreList []string) {
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			t.log(err)
+			return nil
+		}
+
+		if !d.IsDir() {
+			return nil
+		}
+
+		if slices.Contains(ignoreList, d.Name()) {
+			t.log("Ignoring", d.Name())
+			return fs.SkipDir
+		}
+
+		err = t.w.Add(path)
 		if err != nil {
 			t.log(err)
 		}
+
+		return nil
+	})
+
+	if err != nil {
+		t.log(err)
 	}
-	return nil
 }
