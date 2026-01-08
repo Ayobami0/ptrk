@@ -30,7 +30,7 @@ type ShellArgs []string
 
 func (s *Store) FindProjectIdByName(name string) int {
 	for i, v := range s.Projects {
-		if strings.Contains(v.Dir, name) {
+		if strings.Contains(name, v.Dir) {
 			return i
 		}
 	}

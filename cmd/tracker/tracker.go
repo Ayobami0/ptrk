@@ -89,10 +89,10 @@ func (t *Tracker) updateProject(fName string) error {
 
 	pName := strings.TrimSuffix(fName, "/"+surfix)
 	pId := s.FindProjectIdByName(pName)
+	t.log(fName, pName, pId)
 
 	if pId >= 0 {
 		s.UpdateProject(pId, fName)
-		t.log(pId)
 		err := s.Save()
 		if err != nil {
 			t.l.Println(err)
@@ -136,13 +136,10 @@ func (t *Tracker) trackNewProjects() error {
 	}
 
 	ignoreList := viper.GetStringSlice("ignore")
-	ignoreList = append(ignoreList, ".git")
 
 	for _, v := range s.Projects {
 		t.walkRecussively(v.Dir, ignoreList)
 	}
-
-	t.log(t.w.WatchList())
 
 	return nil
 }
